@@ -119,3 +119,95 @@ export interface StockCount extends Base {
   scope: 'all' | 'partial' // جرد كامل للموقع أو للأصناف الممسوحة فقط
   createdBy: string
 }
+
+// ===== المرحلة 3: البيع والزبائن والصندوق =====
+
+// حساب مالي: صندوق كاش، بنك، محفظة، أو محفظة شخص (موظف/مدير)
+export type AccountKind = 'cash' | 'bank' | 'wallet' | 'person'
+export interface Account extends Base {
+  name: string
+  kind: AccountKind
+  userId?: string // لمحفظة الشخص
+  active: boolean
+  sort?: number
+}
+
+// حركة مالية على حساب: + دخول، − خروج. رصيد الحساب = مجموع الحركات
+export type MoneyKind = 'sale' | 'refund' | 'collect' | 'debt_out' | 'deposit' | 'withdraw' | 'transfer' | 'closing' | 'expense' | 'salary' | 'supplier' | 'void'
+export interface MoneyTx extends Base {
+  accountId: string
+  amount: number
+  kind: MoneyKind
+  ref?: string
+  customerId?: string
+  payerName?: string
+  payerPhone?: string
+  note?: string
+  createdBy: string
+}
+
+export interface Customer extends Base {
+  name: string
+  phone: string
+  notes?: string
+  createdBy?: string
+}
+
+// دفتر الزبون: موجب = عليه لنا (دين)، سالب = له عندنا (رصيد/سداد)
+export type CustKind = 'sale_debt' | 'payment' | 'credit' | 'debt_cash' | 'debt_transfer' | 'opening' | 'adjust' | 'void'
+export interface CustTx extends Base {
+  customerId: string
+  amount: number
+  kind: CustKind
+  ref?: string
+  accountId?: string
+  note?: string
+  createdBy: string
+}
+
+export interface SaleLine {
+  variantId: string
+  productId: string
+  code: string
+  name: string
+  label: string // المقاس/اللون
+  qty: number // سالب = قطعة مرتجعة
+  price: number // سعر القطعة الفعلي
+  listPrice: number // سعر البيع الأصلي
+  minPrice: number
+  cost: number
+}
+
+export interface SalePayment {
+  accountId: string
+  amount: number // موجب = استلمنا، سالب = أرجعنا للزبون
+  payerName?: string
+  payerPhone?: string
+}
+
+export interface Sale extends Base {
+  no: string
+  kind: 'sale' | 'return' | 'exchange'
+  locationId: string
+  customerId?: string
+  customerName?: string
+  lines: SaleLine[]
+  subtotal: number
+  discount: number
+  total: number // الصافي (سالب = لصالح الزبون)
+  payments: SalePayment[]
+  debt: number // ما صار ديناً على الزبون (سالب = رصيد له)
+  note?: string
+  flags?: string[] // تحت أقل سعر، تغيير سعر...
+  createdBy: string
+  voided?: boolean
+  voidedBy?: string
+  voidedAt?: number
+}
+
+export interface DayClose extends Base {
+  day: string
+  lines: { accountId: string; expected: number; actual: number }[]
+  note?: string
+  createdBy: string
+}

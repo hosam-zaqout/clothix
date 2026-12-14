@@ -1,8 +1,8 @@
 import Dexie, { type Table } from 'dexie'
-import type { User, Location, Activity, SettingRow, Base, Category, Product, Variant, StockMove, Transfer, StockCount } from './types'
+import type { User, Location, Activity, SettingRow, Base, Category, Product, Variant, StockMove, Transfer, StockCount, Account, MoneyTx, Customer, CustTx, Sale, DayClose } from './types'
 
 // الجداول التي تُزامَن مع السحابة. أي جدول جديد بالمراحل القادمة يُضاف هنا وفي schema أدناه.
-export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings', 'categories', 'products', 'variants', 'stockMoves', 'transfers', 'stockCounts'] as const
+export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings', 'categories', 'products', 'variants', 'stockMoves', 'transfers', 'stockCounts', 'accounts', 'moneyTx', 'customers', 'custTx', 'sales', 'dayCloses'] as const
 export type SyncTable = (typeof SYNC_TABLES)[number]
 
 export class ClothixDB extends Dexie {
@@ -16,6 +16,12 @@ export class ClothixDB extends Dexie {
   stockMoves!: Table<StockMove, string>
   transfers!: Table<Transfer, string>
   stockCounts!: Table<StockCount, string>
+  accounts!: Table<Account, string>
+  moneyTx!: Table<MoneyTx, string>
+  customers!: Table<Customer, string>
+  custTx!: Table<CustTx, string>
+  sales!: Table<Sale, string>
+  dayCloses!: Table<DayClose, string>
   outbox!: Table<{ key: string; tbl: string; id: string }, string> // تغييرات بانتظار الرفع
   meta!: Table<{ key: string; value: any }, string>
 
@@ -36,6 +42,14 @@ export class ClothixDB extends Dexie {
       stockMoves: 'id, variantId, productId, locationId, kind, ref, createdAt',
       transfers: 'id, createdAt',
       stockCounts: 'id, locationId, createdAt'
+    })
+    this.version(3).stores({
+      accounts: 'id, kind, userId',
+      moneyTx: 'id, accountId, kind, ref, customerId, createdAt, createdBy',
+      customers: 'id, name, phone',
+      custTx: 'id, customerId, kind, ref, createdAt',
+      sales: 'id, no, customerId, createdAt, createdBy, locationId',
+      dayCloses: 'id, day, createdAt'
     })
   }
 }
