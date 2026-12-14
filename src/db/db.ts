@@ -1,8 +1,8 @@
 import Dexie, { type Table } from 'dexie'
-import type { User, Location, Activity, SettingRow, Base } from './types'
+import type { User, Location, Activity, SettingRow, Base, Category, Product, Variant, StockMove, Transfer, StockCount } from './types'
 
 // الجداول التي تُزامَن مع السحابة. أي جدول جديد بالمراحل القادمة يُضاف هنا وفي schema أدناه.
-export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings'] as const
+export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings', 'categories', 'products', 'variants', 'stockMoves', 'transfers', 'stockCounts'] as const
 export type SyncTable = (typeof SYNC_TABLES)[number]
 
 export class ClothixDB extends Dexie {
@@ -10,6 +10,12 @@ export class ClothixDB extends Dexie {
   locations!: Table<Location, string>
   activity!: Table<Activity, string>
   settings!: Table<SettingRow, string>
+  categories!: Table<Category, string>
+  products!: Table<Product, string>
+  variants!: Table<Variant, string>
+  stockMoves!: Table<StockMove, string>
+  transfers!: Table<Transfer, string>
+  stockCounts!: Table<StockCount, string>
   outbox!: Table<{ key: string; tbl: string; id: string }, string> // تغييرات بانتظار الرفع
   meta!: Table<{ key: string; value: any }, string>
 
@@ -22,6 +28,14 @@ export class ClothixDB extends Dexie {
       settings: 'id',
       outbox: 'key',
       meta: 'key'
+    })
+    this.version(2).stores({
+      categories: 'id, parentId',
+      products: 'id, code, name, categoryId, supplierId, updatedAt',
+      variants: 'id, productId, barcode',
+      stockMoves: 'id, variantId, productId, locationId, kind, ref, createdAt',
+      transfers: 'id, createdAt',
+      stockCounts: 'id, locationId, createdAt'
     })
   }
 }
@@ -59,6 +73,22 @@ export async function save<T extends Base>(tbl: SyncTable, row: T): Promise<T> {
   })
   notifyChange()
   return r
+}
+
+// حفظ عدة سجلات (من جداول مختلفة) بمعاملة واحدة
+export async function saveMany(items: { tbl: SyncTable; row: Base }[]): Promise<void> {
+  if (!items.length) return
+  const d = db()
+  const now = Date.now()
+  const tables = [...new Set(items.map((i) => i.tbl))].map((t) => (d as any)[t])
+  await d.transaction('rw', [...tables, d.outbox], async () => {
+    for (const { tbl, row } of items) {
+      const r = { ...row, updatedAt: Math.max(now, (row.updatedAt || 0) + 1) }
+      await (d as any)[tbl].put(r)
+      await d.outbox.put({ key: tbl + ':' + r.id, tbl, id: r.id })
+    }
+  })
+  notifyChange()
 }
 
 // حذف ناعم (يبقى السجل علامةً حتى ينتشر الحذف لكل الأجهزة)

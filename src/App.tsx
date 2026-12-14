@@ -9,6 +9,7 @@ import LocationsPage from './pages/LocationsPage'
 import ActivityPage from './pages/ActivityPage'
 import MorePage from './pages/MorePage'
 import Soon from './pages/Soon'
+import ItemsPage from './pages/items/ItemsPage'
 
 export interface NavItem {
   id: string
@@ -22,7 +23,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { id: 'home', label: 'الرئيسية', icon: '🏠', mobile: true },
   { id: 'sell', label: 'البيع', icon: '🛒', soon: 'المرحلة 3', mobile: true },
-  { id: 'items', label: 'الأصناف والمخزون', icon: '👕', soon: 'المرحلة 2', mobile: true },
+  { id: 'items', label: 'الأصناف والمخزون', icon: '👕', mobile: true },
   { id: 'customers', label: 'الزبائن والديون', icon: '🧾', soon: 'المرحلة 3' },
   { id: 'suppliers', label: 'التجار والفواتير', icon: '🚚', manager: true, soon: 'المرحلة 4' },
   { id: 'workers', label: 'العمال والرواتب', icon: '👷', soon: 'المرحلة 5' },
@@ -69,6 +70,7 @@ export default function App() {
   if (sub.blocked && !isDev) page = <Blocked reason={sub.reason} />
   else if (current.soon) page = <Soon item={current} />
   else if (current.id === 'home') page = <Home items={items} />
+  else if (current.id === 'items') page = <ItemsPage />
   else if (current.id === 'users') page = <UsersPage />
   else if (current.id === 'locations') page = <LocationsPage />
   else if (current.id === 'activity') page = <ActivityPage />
