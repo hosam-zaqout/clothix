@@ -26,7 +26,9 @@ export default function SellScreen() {
   const [mode, setMode] = useState<'sell' | 'return'>('sell')
   const [cash, setCash] = useState('')
   const [transfers, setTransfers] = useState<TransferRow[]>([])
-  const [refundTo, setRefundTo] = useState<'cash' | 'credit'>('cash')
+  const [refundTo, setRefundTo] = useState<'cash' | 'account' | 'credit'>('cash')
+  const [refundAcc, setRefundAcc] = useState('')
+  const [refundPayer, setRefundPayer] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<Sale | null>(null)
 
@@ -72,6 +74,10 @@ export default function SellScreen() {
       if (transferSum > total + 0.001) return toast.err('مبلغ التحويل أكبر من المطلوب')
     } else if (refundTo === 'cash') {
       payments.push({ accountId: 'acc_cash', amount: total }) // إرجاع كاش للزبون
+    } else if (refundTo === 'account') {
+      const acc = refundAcc || accounts[0]?.id
+      if (!acc) return toast.err('اختر الحساب اللي رح نحوّل منه')
+      payments.push({ accountId: acc, amount: total, payerName: refundPayer.trim() || undefined }) // إرجاع بتحويل
     }
     const debtLeft = total >= 0 ? remaining : refundTo === 'credit' ? total : 0
     if (Math.abs(debtLeft) > 0.001 && !(cart.customer?.id || (cart.customer?.name && cart.customer.phone)))
@@ -201,8 +207,19 @@ export default function SellScreen() {
               <h3 style={{ marginBottom: 10 }}>↩️ الفرق للزبون {Math.abs(total)} ₪</h3>
               <div className="seg">
                 <button className={refundTo === 'cash' ? 'on' : ''} onClick={() => setRefundTo('cash')}>💵 إرجاع كاش</button>
+                <button className={refundTo === 'account' ? 'on' : ''} onClick={() => setRefundTo('account')}>🏦 تحويل بنكي / محفظة</button>
                 <button className={refundTo === 'credit' ? 'on' : ''} onClick={() => setRefundTo('credit')}>📒 رصيد بحسابه</button>
               </div>
+              {refundTo === 'account' && (
+                <div className="row2" style={{ marginTop: 10 }}>
+                  <select value={refundAcc || accounts[0]?.id || ''} onChange={(e) => setRefundAcc(e.target.value)}
+                    style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)', padding: 10, borderRadius: 10 }}>
+                    {accounts.map((a) => <option key={a.id} value={a.id}>🏦 من {a.name}</option>)}
+                  </select>
+                  <input placeholder="حوّلنا لمين؟ (اختياري)" value={refundPayer} onChange={(e) => setRefundPayer(e.target.value)}
+                    style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)', padding: 10, borderRadius: 10 }} />
+                </div>
+              )}
             </div>
           )}
 
