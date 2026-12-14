@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
 import type { SaleLine } from '../../db/types'
 
 // سلة البيع (مشتركة بين شاشة البيع والفواتير لعمل مرتجع من فاتورة)
@@ -19,7 +20,7 @@ interface Cart {
   clear: () => void
 }
 
-export const useCart = create<Cart>((set) => ({
+export const useCart = create<Cart>()(persist((set) => ({
   lines: [],
   discount: 0,
   customer: null,
@@ -36,4 +37,4 @@ export const useCart = create<Cart>((set) => ({
   setCustomer: (customer) => set({ customer }),
   load: (lines, customer, fromInvoice, fromId) => set({ lines, customer, discount: 0, fromInvoice, fromId }),
   clear: () => set({ lines: [], discount: 0, customer: null, fromInvoice: undefined, fromId: undefined })
-}))
+}), { name: 'clothix_cart', storage: createJSONStorage(() => sessionStorage) }))

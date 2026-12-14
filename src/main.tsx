@@ -4,6 +4,9 @@ import App from './App'
 import DevPanel from './dev/DevPanel'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import './styles.css'
+import { initUpdates } from './ui/UpdateBar'
+
+initUpdates()
 
 // لوحة المطوّر منفصلة: تُفتح عبر الرابط #dev
 const isDev = () => window.location.hash.replace(/^#\/?/, '').startsWith('dev')
