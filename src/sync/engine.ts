@@ -123,6 +123,13 @@ async function push(s: StoreInfo) {
 
 async function pull(s: StoreInfo): Promise<number> {
   const d = db()
+  // لو الجهاز كان على نسخة أقدم (جداول أقل)، تخطّى سجلات جداول ما كان يعرفها —
+  // فلما تتغير قائمة الجداول نسحب كل شي من الأول مرة وحدة (الأحدث يفوز فما في تكرار)
+  const sig = SYNC_TABLES.join(',')
+  if ((await d.meta.get('pullTables'))?.value !== sig) {
+    await d.meta.put({ key: 'pullSeq', value: 0 })
+    await d.meta.put({ key: 'pullTables', value: sig })
+  }
   let since: number = (await d.meta.get('pullSeq'))?.value || 0
   let applied = 0
   while (true) {
