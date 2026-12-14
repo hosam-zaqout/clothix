@@ -1,8 +1,17 @@
 import { todayId } from '../db/db'
 import { buildBackupJson, backupFilename } from './backup'
+import { useSession } from '../store/session'
 
 // النسخ اليومي على جوجل درايف (صلاحية drive.file: التطبيق يشوف ملفاته فقط)
-const LS = { on: 'clothix_drive_on', last: 'clothix_drive_last', folder: 'clothix_drive_folder', email: 'clothix_drive_email', client: 'clothix_gclient' }
+// الربط خاص بكل محل على هالجهاز (ربط محل تجريبي ما بيأثر على محل زبون)
+const sid = () => useSession.getState().store?.id || 'x'
+const LS = {
+  get on() { return 'clothix_drive_on_' + sid() },
+  get last() { return 'clothix_drive_last_' + sid() },
+  get folder() { return 'clothix_drive_folder_' + sid() },
+  get email() { return 'clothix_drive_email_' + sid() },
+  client: 'clothix_gclient'
+}
 const FOLDER = 'نسخ Clothix'
 const SCOPE = 'https://www.googleapis.com/auth/drive.file email'
 
@@ -29,7 +38,9 @@ function loadGis(): Promise<void> {
 
 let token = ''
 let expiry = 0
+let tokenStore = ''
 async function getToken(silent: boolean): Promise<string> {
+  if (tokenStore !== sid()) { token = ''; expiry = 0 } // ما نستعمل توكن محل لمحل ثاني
   if (token && Date.now() < expiry) return token
   const cid = clientId()
   if (!cid) throw new Error('ما في Google Client ID')
@@ -40,6 +51,7 @@ async function getToken(silent: boolean): Promise<string> {
       callback: (r: any) => {
         if (r.error) return rej(new Error(r.error))
         token = r.access_token
+        tokenStore = sid()
         expiry = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000
         res(token)
       },
@@ -76,7 +88,7 @@ export async function driveConnect(): Promise<string> {
 }
 
 export function driveDisconnect() {
-  token = ''; expiry = 0
+  token = ''; expiry = 0; tokenStore = ''
   for (const k of [LS.on, LS.email, LS.folder]) localStorage.removeItem(k)
 }
 
