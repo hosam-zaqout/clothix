@@ -9,12 +9,13 @@ interface Cart {
   discount: number
   customer: CartCustomer | null
   fromInvoice?: string
+  fromId?: string
   add: (l: SaleLine) => void
   setLine: (i: number, p: Partial<SaleLine>) => void
   remove: (i: number) => void
   setDiscount: (n: number) => void
   setCustomer: (c: CartCustomer | null) => void
-  load: (lines: SaleLine[], customer: CartCustomer | null, fromInvoice?: string) => void
+  load: (lines: SaleLine[], customer: CartCustomer | null, fromInvoice?: string, fromId?: string) => void
   clear: () => void
 }
 
@@ -33,6 +34,6 @@ export const useCart = create<Cart>((set) => ({
   remove: (i) => set((s) => ({ lines: s.lines.filter((_, j) => j !== i) })),
   setDiscount: (discount) => set({ discount }),
   setCustomer: (customer) => set({ customer }),
-  load: (lines, customer, fromInvoice) => set({ lines, customer, discount: 0, fromInvoice }),
-  clear: () => set({ lines: [], discount: 0, customer: null, fromInvoice: undefined })
+  load: (lines, customer, fromInvoice, fromId) => set({ lines, customer, discount: 0, fromInvoice, fromId }),
+  clear: () => set({ lines: [], discount: 0, customer: null, fromInvoice: undefined, fromId: undefined })
 }))

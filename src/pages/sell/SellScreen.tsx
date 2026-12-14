@@ -78,7 +78,7 @@ export default function SellScreen() {
       return toast.err(debtLeft > 0 ? `الباقي ${debtLeft} ₪ دين — أدخل اسم الزبون وجواله` : 'اختر الزبون ليضاف الرصيد لحسابه')
     setBusy(true)
     try {
-      const sale = await commitSale({ locationId: locId, lines: cart.lines, discount: cart.discount, payments, customer: cart.customer || undefined })
+      const sale = await commitSale({ locationId: locId, lines: cart.lines, discount: cart.discount, payments, customer: cart.customer || undefined, returnOf: cart.fromId })
       setDone(sale)
       cart.clear()
       setCash('')

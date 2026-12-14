@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, todayId, round2 } from '../../db/db'
-import { voidSale } from '../../db/sales'
+import { voidSale, returnable, returnsOf } from '../../db/sales'
 import type { Sale } from '../../db/types'
 import { useSession, isManager } from '../../store/session'
 import { Sheet } from '../../ui/Sheet'
@@ -88,11 +88,19 @@ function InvoiceSheet({ sale, uname, mgr, onClose, onReturn }: { sale: Sale; una
   const load = useCart((s) => s.load)
   const accName = (id: string) => accounts.find((a) => a.id === id)?.name || id
 
-  function makeReturn() {
-    const sold = live.lines.filter((l) => l.qty > 0)
-    if (!sold.length) return toast.err('ما في قطع مباعة بهالفاتورة')
+  const rets = useLiveQuery(() => returnsOf(live.id), [live.id, live.updatedAt]) || []
+
+  async function makeReturn() {
+    // ما بنرجّع أكثر من اللي انباع (ناقص اللي رجع قبل)
+    const left = await returnable(live)
+    const sold = live.lines.filter((l) => l.qty > 0).map((l) => {
+      const n = Math.min(l.qty, Math.max(left.get(l.variantId) || 0, 0))
+      left.set(l.variantId, (left.get(l.variantId) || 0) - n)
+      return { ...l, qty: -n }
+    }).filter((l) => l.qty < 0)
+    if (!sold.length) return toast.err('كل قطع هالفاتورة رجعت من قبل')
     if (useCart.getState().lines.length && !confirm('في فاتورة مفتوحة — استبدالها؟')) return
-    load(sold.map((l) => ({ ...l, qty: -l.qty })), live.customerId ? { id: live.customerId, name: live.customerName || '', phone: '' } : null, live.no)
+    load(sold, live.customerId ? { id: live.customerId, name: live.customerName || '', phone: '' } : null, live.no, live.id)
     onClose()
     onReturn()
   }
@@ -100,8 +108,10 @@ function InvoiceSheet({ sale, uname, mgr, onClose, onReturn }: { sale: Sale; una
   async function doVoid() {
     const reason = prompt('سبب إلغاء الفاتورة؟')
     if (!reason?.trim()) return
-    await voidSale(live, reason.trim())
-    toast.ok('تم إلغاء الفاتورة وإرجاع كل شي')
+    try {
+      await voidSale(live, reason.trim())
+      toast.ok('تم إلغاء الفاتورة وإرجاع كل شي')
+    } catch (e: any) { toast.err(e.message) }
   }
 
   const profit = round2(live.lines.reduce((a, l) => a + l.qty * (l.price - l.cost), 0) - (live.subtotal > 0 ? live.discount : 0))
@@ -134,10 +144,12 @@ function InvoiceSheet({ sale, uname, mgr, onClose, onReturn }: { sale: Sale; una
       {live.debt > 0 && <div className="toggle-row"><span>دين على الزبون</span><b className="neg">{live.debt} ₪</b></div>}
       {live.debt < 0 && <div className="toggle-row"><span>رصيد للزبون</span><b className="pos">{-live.debt} ₪</b></div>}
       {mgr && <div className="toggle-row"><span>الربح</span><b className="pos">{profit} ₪</b></div>}
+      {rets.length > 0 && <div className="banner info">عليها {rets.length} مرتجع/تبديل: {rets.map((r) => r.no).join('، ')}{mgr ? ' — للإلغاء: ألغِ المرتجع أولاً' : ''}</div>}
+      {live.returnOf && <div className="muted" style={{ fontSize: '0.85rem' }}>مرتجع من فاتورة سابقة</div>}
       {!live.voided && (
         <div className="btn-row" style={{ marginTop: 14 }}>
           {live.kind !== 'return' && <button className="btn secondary" onClick={makeReturn}>↩️ مرتجع / تبديل</button>}
-          {mgr && <button className="btn red" onClick={doVoid}>إلغاء الفاتورة</button>}
+          {mgr && !rets.length && <button className="btn red" onClick={doVoid}>إلغاء الفاتورة</button>}
         </div>
       )}
     </Sheet>

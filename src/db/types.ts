@@ -201,6 +201,7 @@ export interface Sale extends Base {
   note?: string
   flags?: string[] // تحت أقل سعر، تغيير سعر...
   createdBy: string
+  returnOf?: string // معرّف فاتورة البيع الأصلية (للمرتجع/التبديل)
   voided?: boolean
   voidedBy?: string
   voidedAt?: number

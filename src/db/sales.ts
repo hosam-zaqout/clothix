@@ -84,6 +84,7 @@ export interface SaleDraft {
   payments: SalePayment[]
   customer?: { id?: string; name: string; phone: string }
   note?: string
+  returnOf?: string // فاتورة البيع الأصلية
   creditToBalance?: boolean // عند الصافي السالب: الفرق يصير رصيد للزبون بدل إرجاعه
 }
 
@@ -119,7 +120,7 @@ export async function commitSale(d: SaleDraft): Promise<Sale> {
   const sale: Sale = {
     id, no: invoiceNo(), kind, locationId: d.locationId, customerId: customer?.id, customerName: customer?.name,
     lines: d.lines, subtotal, discount: d.discount, total, payments: d.payments.filter((p) => p.amount), debt,
-    note: d.note, flags: flags.length ? flags : undefined, createdBy: me(), createdAt: now(), updatedAt: 0
+    returnOf: d.returnOf, note: d.note, flags: flags.length ? flags : undefined, createdBy: me(), createdAt: now(), updatedAt: 0
   }
   items.push({ tbl: 'sales', row: sale })
 
@@ -146,8 +147,23 @@ export async function commitSale(d: SaleDraft): Promise<Sale> {
 }
 
 // إلغاء فاتورة بقيود عكسية (للمدير)
+// المرتجعات (غير الملغاة) المسجلة على فاتورة
+export async function returnsOf(saleId: string): Promise<Sale[]> {
+  return db().sales.filter((s) => s.returnOf === saleId && !s.voided && !s.deleted).toArray()
+}
+
+// كم قطعة من كل سطر لسا ممكن ترجع (المباع − اللي رجع)
+export async function returnable(sale: Sale): Promise<Map<string, number>> {
+  const left = new Map<string, number>()
+  for (const l of sale.lines) if (l.qty > 0) left.set(l.variantId, (left.get(l.variantId) || 0) + l.qty)
+  for (const r of await returnsOf(sale.id)) for (const l of r.lines) if (l.qty < 0 && left.has(l.variantId)) left.set(l.variantId, left.get(l.variantId)! + l.qty)
+  return left
+}
+
 export async function voidSale(sale: Sale, reason: string): Promise<void> {
   if (sale.voided) return
+  // إلغاء فاتورة عليها مرتجع بيرجّع القطع والمال مرتين — لازم يلغى المرتجع أولاً
+  if ((await returnsOf(sale.id)).length) throw new Error('على هالفاتورة مرتجع/تبديل — ألغِ المرتجع أولاً')
   const items: Item[] = [{ tbl: 'sales', row: { ...sale, voided: true, voidedBy: me(), voidedAt: now(), note: [sale.note, 'سبب الإلغاء: ' + reason].filter(Boolean).join(' · ') } as Sale }]
   for (const l of sale.lines) {
     items.push({ tbl: 'stockMoves', row: { id: 'm_' + uid(), variantId: l.variantId, productId: l.productId, locationId: sale.locationId, qty: l.qty, kind: 'adjust', ref: sale.id, note: 'إلغاء فاتورة ' + sale.no, createdBy: me(), createdAt: now(), updatedAt: 0 } as StockMove })
