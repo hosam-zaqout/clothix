@@ -1,8 +1,8 @@
 import Dexie, { type Table } from 'dexie'
-import type { User, Location, Activity, SettingRow, Base, Category, Product, Variant, StockMove, Transfer, StockCount, Account, MoneyTx, Customer, CustTx, Sale, DayClose, Supplier, Purchase, SupplierReturn, SupTx } from './types'
+import type { User, Location, Activity, SettingRow, Base, Category, Product, Variant, StockMove, Transfer, StockCount, Account, MoneyTx, Customer, CustTx, Sale, DayClose, Supplier, Purchase, SupplierReturn, SupTx, Attendance, WorkerTx, ExpenseCat, Expense } from './types'
 
 // الجداول التي تُزامَن مع السحابة. أي جدول جديد بالمراحل القادمة يُضاف هنا وفي schema أدناه.
-export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings', 'categories', 'products', 'variants', 'stockMoves', 'transfers', 'stockCounts', 'accounts', 'moneyTx', 'customers', 'custTx', 'sales', 'dayCloses', 'suppliers', 'purchases', 'supReturns', 'supTx'] as const
+export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings', 'categories', 'products', 'variants', 'stockMoves', 'transfers', 'stockCounts', 'accounts', 'moneyTx', 'customers', 'custTx', 'sales', 'dayCloses', 'suppliers', 'purchases', 'supReturns', 'supTx', 'attendance', 'workerTx', 'expenseCats', 'expenses'] as const
 export type SyncTable = (typeof SYNC_TABLES)[number]
 
 export class ClothixDB extends Dexie {
@@ -26,6 +26,10 @@ export class ClothixDB extends Dexie {
   purchases!: Table<Purchase, string>
   supReturns!: Table<SupplierReturn, string>
   supTx!: Table<SupTx, string>
+  attendance!: Table<Attendance, string>
+  workerTx!: Table<WorkerTx, string>
+  expenseCats!: Table<ExpenseCat, string>
+  expenses!: Table<Expense, string>
   outbox!: Table<{ key: string; tbl: string; id: string }, string> // تغييرات بانتظار الرفع
   meta!: Table<{ key: string; value: any }, string>
 
@@ -60,6 +64,12 @@ export class ClothixDB extends Dexie {
       purchases: 'id, supplierId, date, createdAt',
       supReturns: 'id, supplierId, createdAt',
       supTx: 'id, supplierId, kind, ref, createdAt'
+    })
+    this.version(5).stores({
+      attendance: 'id, day, userId',
+      workerTx: 'id, userId, kind, createdAt',
+      expenseCats: 'id',
+      expenses: 'id, day, categoryId, createdAt'
     })
   }
 }

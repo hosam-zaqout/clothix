@@ -268,3 +268,39 @@ export interface SupTx extends Base {
   note?: string
   createdBy: string
 }
+
+// ===== المرحلة 5: العمال والمصروفات =====
+// حضور: معرّف ثابت att_<day>_<userId> فيوم واحد لكل عامل
+export interface Attendance extends Base {
+  day: string
+  userId: string
+  status: 'present' | 'half' | 'absent'
+  wage: number // اليومية المستحقة لهاليوم (لقطة وقت التسجيل)
+  note?: string
+  createdBy: string
+}
+
+// دفتر العامل: موجب = إله علينا، سالب = أخذ
+export interface WorkerTx extends Base {
+  userId: string
+  amount: number
+  kind: 'advance' | 'payout' | 'wallet' | 'bonus' | 'deduct' | 'opening'
+  accountId?: string
+  ref?: string
+  note?: string
+  createdBy: string
+}
+
+export interface ExpenseCat extends Base {
+  name: string
+  sort?: number
+}
+
+export interface Expense extends Base {
+  day: string
+  categoryId: string
+  amount: number
+  accountId: string
+  note?: string
+  createdBy: string
+}
