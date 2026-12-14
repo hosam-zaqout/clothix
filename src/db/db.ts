@@ -1,8 +1,8 @@
 import Dexie, { type Table } from 'dexie'
-import type { User, Location, Activity, SettingRow, Base, Category, Product, Variant, StockMove, Transfer, StockCount, Account, MoneyTx, Customer, CustTx, Sale, DayClose } from './types'
+import type { User, Location, Activity, SettingRow, Base, Category, Product, Variant, StockMove, Transfer, StockCount, Account, MoneyTx, Customer, CustTx, Sale, DayClose, Supplier, Purchase, SupplierReturn, SupTx } from './types'
 
 // الجداول التي تُزامَن مع السحابة. أي جدول جديد بالمراحل القادمة يُضاف هنا وفي schema أدناه.
-export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings', 'categories', 'products', 'variants', 'stockMoves', 'transfers', 'stockCounts', 'accounts', 'moneyTx', 'customers', 'custTx', 'sales', 'dayCloses'] as const
+export const SYNC_TABLES = ['users', 'locations', 'activity', 'settings', 'categories', 'products', 'variants', 'stockMoves', 'transfers', 'stockCounts', 'accounts', 'moneyTx', 'customers', 'custTx', 'sales', 'dayCloses', 'suppliers', 'purchases', 'supReturns', 'supTx'] as const
 export type SyncTable = (typeof SYNC_TABLES)[number]
 
 export class ClothixDB extends Dexie {
@@ -22,6 +22,10 @@ export class ClothixDB extends Dexie {
   custTx!: Table<CustTx, string>
   sales!: Table<Sale, string>
   dayCloses!: Table<DayClose, string>
+  suppliers!: Table<Supplier, string>
+  purchases!: Table<Purchase, string>
+  supReturns!: Table<SupplierReturn, string>
+  supTx!: Table<SupTx, string>
   outbox!: Table<{ key: string; tbl: string; id: string }, string> // تغييرات بانتظار الرفع
   meta!: Table<{ key: string; value: any }, string>
 
@@ -50,6 +54,12 @@ export class ClothixDB extends Dexie {
       custTx: 'id, customerId, kind, ref, createdAt',
       sales: 'id, no, customerId, createdAt, createdBy, locationId',
       dayCloses: 'id, day, createdAt'
+    })
+    this.version(4).stores({
+      suppliers: 'id, name',
+      purchases: 'id, supplierId, date, createdAt',
+      supReturns: 'id, supplierId, createdAt',
+      supTx: 'id, supplierId, kind, ref, createdAt'
     })
   }
 }

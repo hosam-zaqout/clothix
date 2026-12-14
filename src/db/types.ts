@@ -65,7 +65,8 @@ export interface Product extends Base {
   code: string // رمز يدوي فريد
   name: string
   categoryId: string | null // آخر مستوى (النوع) أو القسم
-  supplierId?: string | null // التاجر (المرحلة 4)
+  supplierId?: string | null // آخر تاجر استلمنا منه
+  consign?: boolean // بضاعة تصريف (أمانة) — ندفع للتاجر على المباع
   cost: number // سعر الشراء — للمدير فقط
   price: number // سعر البيع
   minPrice: number // أقل سعر بيع (تنبيه فقط)
@@ -208,6 +209,62 @@ export interface Sale extends Base {
 export interface DayClose extends Base {
   day: string
   lines: { accountId: string; expected: number; actual: number }[]
+  note?: string
+  createdBy: string
+}
+
+// ===== المرحلة 4: التجار والفواتير =====
+export interface Supplier extends Base {
+  name: string
+  phone?: string
+  notes?: string
+}
+
+export interface PurchaseLine {
+  variantId: string
+  productId: string
+  qty: number
+  cost: number // سعر القطعة بالفاتورة
+  unitCost: number // التكلفة الفعلية بعد توزيع النقل والخصم
+}
+
+// فاتورة شراء (بضاعة ملك) أو استلام تصريف (أمانة: ندفع بس على اللي انباع)
+export interface Purchase extends Base {
+  supplierId: string
+  mode: 'purchase' | 'consign'
+  invoiceNo?: string
+  date: string
+  locationId: string
+  lines: PurchaseLine[]
+  subtotal: number
+  discount: number
+  shipping: number
+  total: number
+  paid: number
+  payAccountId?: string
+  note?: string
+  createdBy: string
+  voided?: boolean
+}
+
+// مرتجع للتاجر
+export interface SupplierReturn extends Base {
+  supplierId: string
+  mode: 'purchase' | 'consign'
+  locationId: string
+  lines: { variantId: string; productId: string; qty: number; cost: number }[]
+  total: number
+  note?: string
+  createdBy: string
+}
+
+// دفتر التاجر: موجب = علينا للتاجر، سالب = دفعنا/رجّعنا
+export interface SupTx extends Base {
+  supplierId: string
+  amount: number
+  kind: 'purchase' | 'payment' | 'return' | 'opening' | 'adjust' | 'void'
+  ref?: string
+  accountId?: string
   note?: string
   createdBy: string
 }

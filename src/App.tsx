@@ -13,6 +13,7 @@ import ItemsPage from './pages/items/ItemsPage'
 import SellPage from './pages/sell/SellPage'
 import CustomersPage from './pages/customers/CustomersPage'
 import CashPage from './pages/cash/CashPage'
+import SuppliersPage from './pages/suppliers/SuppliersPage'
 
 export interface NavItem {
   id: string
@@ -28,7 +29,7 @@ export const NAV: NavItem[] = [
   { id: 'sell', label: 'البيع', icon: '🛒', mobile: true },
   { id: 'items', label: 'الأصناف والمخزون', icon: '👕', mobile: true },
   { id: 'customers', label: 'الزبائن والديون', icon: '🧾' },
-  { id: 'suppliers', label: 'التجار والفواتير', icon: '🚚', manager: true, soon: 'المرحلة 4' },
+  { id: 'suppliers', label: 'التجار والفواتير', icon: '🚚', manager: true },
   { id: 'workers', label: 'العمال والرواتب', icon: '👷', soon: 'المرحلة 5' },
   { id: 'expenses', label: 'المصروفات', icon: '💸', manager: true, soon: 'المرحلة 5' },
   { id: 'cash', label: 'الصندوق والحسابات', icon: '💰', manager: true },
@@ -77,6 +78,7 @@ export default function App() {
   else if (current.id === 'sell') page = <SellPage />
   else if (current.id === 'customers') page = <CustomersPage />
   else if (current.id === 'cash') page = <CashPage />
+  else if (current.id === 'suppliers') page = <SuppliersPage />
   else if (current.id === 'users') page = <UsersPage />
   else if (current.id === 'locations') page = <LocationsPage />
   else if (current.id === 'activity') page = <ActivityPage />
