@@ -14,6 +14,8 @@ import SellPage from './pages/sell/SellPage'
 import CustomersPage from './pages/customers/CustomersPage'
 import CashPage from './pages/cash/CashPage'
 import SuppliersPage from './pages/suppliers/SuppliersPage'
+import { dailyDriveBackup } from './backup/drive'
+import ReportsPage from './pages/reports/ReportsPage'
 import WorkersPage from './pages/workers/WorkersPage'
 import ExpensesPage from './pages/expenses/ExpensesPage'
 
@@ -35,7 +37,7 @@ export const NAV: NavItem[] = [
   { id: 'workers', label: 'العمال والرواتب', icon: '👷' },
   { id: 'expenses', label: 'المصروفات', icon: '💸', manager: true },
   { id: 'cash', label: 'الصندوق والحسابات', icon: '💰', manager: true },
-  { id: 'reports', label: 'التقارير', icon: '📊', manager: true, soon: 'المرحلة 6' },
+  { id: 'reports', label: 'التقارير', icon: '📊', manager: true },
   { id: 'users', label: 'المستخدمون', icon: '👥', manager: true },
   { id: 'locations', label: 'المحلات والمخازن', icon: '🏬', manager: true },
   { id: 'activity', label: 'سجل النشاط', icon: '📋', manager: true },
@@ -61,6 +63,13 @@ export default function App() {
     return () => window.removeEventListener('hashchange', h)
   }, [init])
 
+  // نسخة درايف يومية للمدير (بعد ما يفتح البرنامج بشوي)
+  useEffect(() => {
+    if (!store || !isManager(user) || isDev) return
+    const t = setTimeout(() => void dailyDriveBackup(), 8000)
+    return () => clearTimeout(t)
+  }, [store?.id, user?.id])
+
   useEffect(() => {
     document.title = store ? `${store.name} — Clothix` : 'كلوثكس Clothix'
   }, [store])
@@ -83,6 +92,7 @@ export default function App() {
   else if (current.id === 'suppliers') page = <SuppliersPage />
   else if (current.id === 'workers') page = <WorkersPage />
   else if (current.id === 'expenses') page = <ExpensesPage />
+  else if (current.id === 'reports') page = <ReportsPage />
   else if (current.id === 'users') page = <UsersPage />
   else if (current.id === 'locations') page = <LocationsPage />
   else if (current.id === 'activity') page = <ActivityPage />

@@ -6,6 +6,7 @@ import { go, type NavItem } from '../App'
 import { SyncBadge } from '../ui/SyncBadge'
 import { useSync } from '../sync/engine'
 import { toast } from '../ui/toast'
+import { BackupSection } from '../backup/BackupSection'
 
 export default function MorePage({ items }: { items: NavItem[] }) {
   const { user, store, isDev, logout } = useSession()
@@ -61,6 +62,7 @@ export default function MorePage({ items }: { items: NavItem[] }) {
       )}
 
       <button className="btn ghost" onClick={logout}>🚪 تسجيل الخروج</button>
+      {isManager(user) && <BackupSection />}
     </>
   )
 }
